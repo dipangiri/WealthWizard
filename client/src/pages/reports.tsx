@@ -1,11 +1,11 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/layout/Header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
+// The DateRangePicker is mocked by an Input component at the bottom of this file
 import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { formatCurrency } from "@/lib/utils/formatters";
@@ -120,14 +120,14 @@ const Reports = () => {
                 <Input
                   type="date"
                   value={dateRange.from.toISOString().split('T')[0]}
-                  onChange={(e) => setDateRange({ ...dateRange, from: new Date(e.target.value) })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDateRange({ ...dateRange, from: new Date(e.target.value) })}
                   className="w-full md:w-auto"
                 />
                 <span>to</span>
                 <Input
                   type="date"
                   value={dateRange.to.toISOString().split('T')[0]}
-                  onChange={(e) => setDateRange({ ...dateRange, to: new Date(e.target.value) })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDateRange({ ...dateRange, to: new Date(e.target.value) })}
                   className="w-full md:w-auto"
                 />
               </div>
@@ -146,9 +146,8 @@ const Reports = () => {
             <TabsTrigger value="trends">Trends</TabsTrigger>
             <TabsTrigger value="cashflow">Cash Flow</TabsTrigger>
           </TabsList>
-        </Tabs>
-        
-        <TabsContent value="spending" className="space-y-6">
+          
+          <TabsContent value="spending" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
@@ -356,6 +355,7 @@ const Reports = () => {
             </CardContent>
           </Card>
         </TabsContent>
+      </Tabs>
       </div>
     </>
   );

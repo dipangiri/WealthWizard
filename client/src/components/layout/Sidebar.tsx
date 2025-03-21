@@ -25,18 +25,16 @@ const Sidebar = ({ currentPath }: SidebarProps) => {
         <ul>
           {navItems.map((item) => (
             <li key={item.path} className="mb-1">
-              <Link href={item.path}>
-                <a
-                  className={cn(
-                    "flex items-center px-5 py-3",
-                    currentPath === item.path
-                      ? "text-gray-900 bg-gray-100 border-l-4 border-primary"
-                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                  )}
-                >
-                  <i className={`fas fa-${item.icon} w-6`}></i>
-                  <span>{item.label}</span>
-                </a>
+              <Link href={item.path} 
+                className={cn(
+                  "flex items-center px-5 py-3",
+                  currentPath === item.path
+                    ? "text-gray-900 bg-gray-100 border-l-4 border-primary"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                )}
+              >
+                <i className={`fas fa-${item.icon} w-6`}></i>
+                <span>{item.label}</span>
               </Link>
             </li>
           ))}
