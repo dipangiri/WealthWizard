@@ -16,7 +16,7 @@ const Transactions = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState("all");
   const [dateRange, setDateRange] = useState("this-month");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("desc");
   
   // Calculate date ranges
@@ -63,7 +63,7 @@ const Transactions = () => {
     queryParams.type = activeTab;
   }
   
-  if (categoryFilter) {
+  if (categoryFilter && categoryFilter !== 'all') {
     queryParams.categoryId = categoryFilter;
   }
   
@@ -141,7 +141,7 @@ const Transactions = () => {
                     <SelectValue placeholder="All Categories" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Categories</SelectItem>
+                    <SelectItem value="all">All Categories</SelectItem>
                     {categories?.map((category: any) => (
                       <SelectItem key={category.id} value={category.id.toString()}>
                         {category.name}
