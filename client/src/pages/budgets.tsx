@@ -164,7 +164,7 @@ const Budgets = () => {
                   <Progress 
                     value={budget.percentage} 
                     className="h-2.5 bg-gray-200" 
-                    indicatorClassName={budget.color} 
+                    indicatorclassname={budget.color} 
                   />
                 </CardContent>
                 <CardFooter>
