@@ -19,85 +19,39 @@ const Transactions = () => {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("desc");
   
-  // Calculate date ranges
-  const today = new Date();
-  const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  const startOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  const startOfYear = new Date(today.getFullYear(), 0, 1);
-  
-  // Determine start and end dates based on filter
-  let startDate, endDate;
-  switch (dateRange) {
-    case "this-month":
-      startDate = startOfMonth;
-      endDate = today;
-      break;
-    case "last-month":
-      startDate = startOfLastMonth;
-      endDate = new Date(today.getFullYear(), today.getMonth(), 0);
-      break;
-    case "last-3-months":
-      startDate = new Date(today.getFullYear(), today.getMonth() - 3, 1);
-      endDate = today;
-      break;
-    case "this-year":
-      startDate = startOfYear;
-      endDate = today;
-      break;
-    default:
-      startDate = startOfMonth;
-      endDate = today;
-  }
-  
-  // Simply query the API and fetch transactions directly
+  // Simple direct API call
   const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
     queryKey: ['/api/transactions'],
   });
   
-  // Add debug logging 
-  console.log('Transaction data from API:', transactionsData);
-  
-  // Manual fetch for debugging
-  React.useEffect(() => {
-    const fetchTransactions = async () => {
-      try {
-        const response = await fetch('/api/transactions');
-        const data = await response.json();
-        console.log('Direct fetch data:', data);
-      } catch (error) {
-        console.error('Error fetching transactions:', error);
-      }
-    };
-    
-    fetchTransactions();
-  }, []);
-  
+  // Categories
   const { data: categories, isLoading: categoriesLoading } = useQuery({
     queryKey: ['/api/categories']
   });
   
-  console.log('Categories from API:', categories);
-  
+  // Handlers
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
     setCurrentPage(1);
   };
   
   const handleExport = () => {
-    downloadTransactionsCSV(transactionsData?.data || []);
+    if (transactionsData && transactionsData.data) {
+      downloadTransactionsCSV(transactionsData.data);
+    }
   };
   
   const getCategoryInfo = (categoryId: number) => {
-    const category = categories?.find((cat: any) => cat.id === categoryId);
-    return category || null;
+    if (!categories) return null;
+    return categories.find((cat: any) => cat.id === categoryId) || null;
   };
   
   const isLoading = transactionsLoading || categoriesLoading;
   
-  const totalPages = transactionsData?.total 
+  const totalPages = transactionsData && transactionsData.total 
     ? Math.ceil(transactionsData.total / 10) 
     : 1;
-  
+
   return (
     <>
       <Header title="Transactions" />
@@ -145,7 +99,7 @@ const Transactions = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Categories</SelectItem>
-                    {categories?.map((category: any) => (
+                    {categories && categories.map((category: any) => (
                       <SelectItem key={category.id} value={category.id.toString()}>
                         {category.name}
                       </SelectItem>
@@ -201,14 +155,14 @@ const Transactions = () => {
                         <TableCell><Skeleton className="h-8 w-16" /></TableCell>
                       </TableRow>
                     ))
-                  ) : transactionsData?.data?.length === 0 ? (
+                  ) : transactionsData && transactionsData.data && transactionsData.data.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-6 text-gray-500">
                         No transactions found
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    transactionsData?.data?.map((transaction: any) => {
+                  ) : transactionsData && transactionsData.data && (
+                    transactionsData.data.map((transaction: any) => {
                       const category = getCategoryInfo(transaction.categoryId);
                       
                       return (
@@ -263,10 +217,13 @@ const Transactions = () => {
               <div>
                 <p className="text-sm text-gray-700">
                   Showing{' '}
-                  <span className="font-medium">{transactionsData?.data?.length ? (currentPage - 1) * 10 + 1 : 0}</span>
+                  <span className="font-medium">
+                    {transactionsData?.data?.length ? (currentPage - 1) * 10 + 1 : 0}
+                  </span>
                   {' '}to{' '}
                   <span className="font-medium">
-                    {Math.min(currentPage * 10, transactionsData?.total || 0)}
+                    {transactionsData?.data?.length ? 
+                      Math.min(currentPage * 10, transactionsData.total || 0) : 0}
                   </span>
                   {' '}of{' '}
                   <span className="font-medium">{transactionsData?.total || 0}</span> results
