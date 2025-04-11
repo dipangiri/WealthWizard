@@ -49,33 +49,28 @@ const Transactions = () => {
       endDate = today;
   }
   
-  // Build the query string
-  let queryString = `/api/transactions?page=${currentPage}&limit=10`;
-  
-  if (searchTerm) {
-    queryString += `&search=${encodeURIComponent(searchTerm)}`;
-  }
-  
-  queryString += `&startDate=${encodeURIComponent(startDate.toISOString())}`;
-  queryString += `&endDate=${encodeURIComponent(endDate.toISOString())}`;
-  queryString += `&sortDirection=${sortOrder}`;
-  
-  if (activeTab !== "all") {
-    queryString += `&type=${activeTab}`;
-  }
-  
-  if (categoryFilter && categoryFilter !== 'all') {
-    queryString += `&categoryId=${categoryFilter}`;
-  }
-
-  // Using query string instead of query params object
+  // Simply query the API and fetch transactions directly
   const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
-    queryKey: [queryString]
+    queryKey: ['/api/transactions'],
   });
   
-  // Add debug logging
-  console.log('Query string:', queryString);
+  // Add debug logging 
   console.log('Transaction data from API:', transactionsData);
+  
+  // Manual fetch for debugging
+  React.useEffect(() => {
+    const fetchTransactions = async () => {
+      try {
+        const response = await fetch('/api/transactions');
+        const data = await response.json();
+        console.log('Direct fetch data:', data);
+      } catch (error) {
+        console.error('Error fetching transactions:', error);
+      }
+    };
+    
+    fetchTransactions();
+  }, []);
   
   const { data: categories, isLoading: categoriesLoading } = useQuery({
     queryKey: ['/api/categories']
