@@ -68,12 +68,17 @@ const Transactions = () => {
   }
   
   const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
-    queryKey: ['/api/transactions', queryParams],
+    queryKey: ['/api/transactions', queryParams]
   });
   
+  // Add debug logging
+  console.log('Transaction data from API:', transactionsData);
+  
   const { data: categories, isLoading: categoriesLoading } = useQuery({
-    queryKey: ['/api/categories'],
+    queryKey: ['/api/categories']
   });
+  
+  console.log('Categories from API:', categories);
   
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
