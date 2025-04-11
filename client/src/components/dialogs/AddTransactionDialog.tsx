@@ -8,6 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
+// Define the Category type to match what comes from the API
+type Category = {
+  id: number;
+  name: string;
+  type: string;
+  icon: string;
+  color: string;
+};
+
 type AddTransactionDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,7 +33,7 @@ const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps)
     payee: "",
   });
 
-  const { data: categories } = useQuery({
+  const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
 
@@ -69,15 +78,19 @@ const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps)
       return;
     }
     
-    createTransaction.mutate({
+    // Create a proper Date object but send as ISO string which will be parsed as Date by server
+    const transaction = {
       amount: parseFloat(formData.amount),
-      date: new Date(formData.date),
+      date: formData.date,  // Send as string in YYYY-MM-DD format
       categoryId: parseInt(formData.categoryId),
       description: formData.description,
       payee: formData.payee || undefined,
       type: transactionType,
       status: "completed",
-    });
+    };
+    
+    console.log("Sending transaction:", transaction);
+    createTransaction.mutate(transaction);
   };
 
   const resetForm = () => {
@@ -91,7 +104,7 @@ const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps)
     });
   };
 
-  const filteredCategories = categories?.filter((category: any) => category.type === transactionType) || [];
+  const filteredCategories = categories.filter(category => category.type === transactionType);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -165,7 +178,7 @@ const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps)
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {filteredCategories.map((category: any) => (
+                  {filteredCategories.map((category) => (
                     <SelectItem key={category.id} value={category.id.toString()}>
                       {category.name}
                     </SelectItem>

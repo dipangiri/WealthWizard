@@ -48,15 +48,21 @@ export const transactions = pgTable("transactions", {
   status: text("status").notNull().default("completed"),
 });
 
-export const insertTransactionSchema = createInsertSchema(transactions).pick({
-  amount: true,
-  description: true,
-  date: true,
-  type: true,
-  categoryId: true,
-  payee: true,
-  status: true,
-});
+// Create a schema that accepts date as string and converts it to Date
+export const insertTransactionSchema = createInsertSchema(transactions)
+  .pick({
+    amount: true,
+    description: true,
+    date: true,
+    type: true,
+    categoryId: true,
+    payee: true,
+    status: true,
+  })
+  .extend({
+    // Allow date to be a string (YYYY-MM-DD format) and transform it to a Date object
+    date: z.string().transform(str => new Date(str)),
+  });
 
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
