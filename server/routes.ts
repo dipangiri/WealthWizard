@@ -141,13 +141,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(`${apiRoute}/transactions`, async (req: Request, res: Response) => {
     try {
+      console.log("Transaction data received:", req.body);
       const validatedData = insertTransactionSchema.parse(req.body);
+      console.log("Validated transaction data:", validatedData);
       const transaction = await storage.createTransaction(validatedData);
       res.status(201).json(transaction);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error("Zod validation error:", error.errors);
         return res.status(400).json({ message: "Invalid transaction data", errors: error.errors });
       }
+      console.error("Error creating transaction:", error);
       res.status(500).json({ message: "Failed to create transaction" });
     }
   });
