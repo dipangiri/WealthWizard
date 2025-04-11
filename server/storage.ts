@@ -112,9 +112,81 @@ export class MemStorage implements IStorage {
       { name: "Other", type: "expense", icon: "ellipsis-h", color: "#6b7280" }
     ];
 
+    // Create categories first
+    const categoryMap = new Map<string, number>();
     defaultCategories.forEach(category => {
-      this.createCategory(category);
+      this.createCategory(category).then(createdCategory => {
+        categoryMap.set(category.name, createdCategory.id);
+      });
     });
+
+    // Add some sample transactions (will be added on future loads)
+    const currentDate = new Date();
+    const thisMonth = currentDate.getMonth();
+    const thisYear = currentDate.getFullYear();
+    
+    // Create sample transaction data for the monthly summary (only if database is empty)
+    setTimeout(() => {
+      const sampleTransactions: InsertTransaction[] = [
+        {
+          amount: 2500,
+          description: "Monthly Salary",
+          date: new Date(thisYear, thisMonth, 15),
+          type: "income",
+          categoryId: categoryMap.get("Income") || 9,
+          status: "completed"
+        },
+        {
+          amount: 1200,
+          description: "Apartment Rent",
+          date: new Date(thisYear, thisMonth, 5),
+          type: "expense",
+          categoryId: categoryMap.get("Housing") || 1,
+          status: "completed"
+        },
+        {
+          amount: 350,
+          description: "Grocery Shopping",
+          date: new Date(thisYear, thisMonth, 10),
+          type: "expense",
+          categoryId: categoryMap.get("Food") || 2,
+          status: "completed"
+        },
+        {
+          amount: 180,
+          description: "Gas and Car Maintenance",
+          date: new Date(thisYear, thisMonth, 8),
+          type: "expense",
+          categoryId: categoryMap.get("Transportation") || 3,
+          status: "completed"
+        },
+        {
+          amount: 75,
+          description: "Movie Night",
+          date: new Date(thisYear, thisMonth, 20),
+          type: "expense",
+          categoryId: categoryMap.get("Entertainment") || 4,
+          status: "completed"
+        },
+        {
+          amount: 120,
+          description: "Electricity Bill",
+          date: new Date(thisYear, thisMonth, 17),
+          type: "expense",
+          categoryId: categoryMap.get("Utilities") || 6,
+          status: "completed"
+        }
+      ];
+
+      // Only add sample transactions if we don't have any yet
+      this.getTransactions().then(result => {
+        if (result.total === 0) {
+          sampleTransactions.forEach(transaction => {
+            this.createTransaction(transaction);
+          });
+        }
+      });
+    }, 1000); // Wait for categories to be created
   }
 
   // User methods
