@@ -265,15 +265,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Financial Summary endpoint
   app.get(`${apiRoute}/summary`, async (req: Request, res: Response) => {
     try {
-      const { startDate = new Date(new Date().setDate(1)), endDate = new Date() } = req.query;
+      // Set default dates to include the entire current month
+      const now = new Date();
+      const defaultStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      const defaultEndDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // Last day of month
       
-      const summary = await storage.getFinancialSummary(
-        new Date(startDate as string), 
-        new Date(endDate as string)
-      );
+      // Parse query params with defaults
+      const startDate = req.query.startDate ? new Date(req.query.startDate as string) : defaultStartDate;
+      const endDate = req.query.endDate ? new Date(req.query.endDate as string) : defaultEndDate;
+      
+      console.log('Summary date range:', { 
+        startDate: startDate.toISOString(), 
+        endDate: endDate.toISOString() 
+      });
+      
+      const summary = await storage.getFinancialSummary(startDate, endDate);
+      
+      // For debugging
+      console.log('Summary results:', { 
+        totalIncome: summary.totalIncome,
+        totalExpense: summary.totalExpense,
+        balance: summary.balance,
+        numCategories: summary.categoryBreakdown.length
+      });
       
       res.json(summary);
     } catch (error) {
+      console.error('Error fetching summary:', error);
       res.status(500).json({ message: "Failed to fetch financial summary" });
     }
   });

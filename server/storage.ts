@@ -378,34 +378,54 @@ export class MemStorage implements IStorage {
       amount: number;
     }>;
   }> {
-    const transactions = Array.from(this.transactions.values()).filter(
-      transaction => {
-        const transactionDate = new Date(transaction.date);
-        return transactionDate >= startDate && transactionDate <= endDate;
+    // First get all transactions
+    console.log("Fetching financial summary for date range:", {
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString()
+    });
+    
+    const allTransactions = Array.from(this.transactions.values());
+    console.log(`Total transactions in database: ${allTransactions.length}`);
+    
+    // Filter by date range
+    const transactions = allTransactions.filter(transaction => {
+      const txDate = new Date(transaction.date);
+      console.log(`Transaction ${transaction.id} date: ${txDate.toISOString()}, type: ${transaction.type}, amount: ${transaction.amount}`);
+      
+      // Convert to start of day for comparison
+      const txDateOnly = new Date(txDate.getFullYear(), txDate.getMonth(), txDate.getDate());
+      const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      
+      const isInRange = txDateOnly >= startDateOnly && txDateOnly <= endDateOnly;
+      if (isInRange) {
+        console.log(`Transaction ${transaction.id} is in date range`);
       }
-    );
+      return isInRange;
+    });
     
-    const totalIncome = transactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
+    console.log(`Filtered transactions: ${transactions.length}`);
     
-    const totalExpense = transactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+    // Get income and expense totals
+    const incomeTransactions = transactions.filter(t => t.type === 'income');
+    const expenseTransactions = transactions.filter(t => t.type === 'expense');
     
+    console.log(`Income transactions: ${incomeTransactions.length}, Expense transactions: ${expenseTransactions.length}`);
+    
+    const totalIncome = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
+    const totalExpense = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
     const balance = totalIncome - totalExpense;
     
     // Get category breakdown
     const categoryAmounts = new Map<number, number>();
-    for (const transaction of transactions) {
-      if (transaction.type === 'expense') {
-        const currentAmount = categoryAmounts.get(transaction.categoryId) || 0;
-        categoryAmounts.set(transaction.categoryId, currentAmount + transaction.amount);
-      }
+    for (const transaction of expenseTransactions) {
+      const currentAmount = categoryAmounts.get(transaction.categoryId) || 0;
+      categoryAmounts.set(transaction.categoryId, currentAmount + transaction.amount);
     }
     
     const categoryBreakdown = [];
-    for (const [categoryId, amount] of categoryAmounts.entries()) {
+    for (const categoryId of Array.from(categoryAmounts.keys())) {
+      const amount = categoryAmounts.get(categoryId) || 0;
       const category = await this.getCategory(categoryId);
       if (category) {
         categoryBreakdown.push({
@@ -415,6 +435,8 @@ export class MemStorage implements IStorage {
         });
       }
     }
+    
+    console.log(`Final summary: Income: ${totalIncome}, Expense: ${totalExpense}, Balance: ${balance}`);
     
     return {
       totalIncome,
