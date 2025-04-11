@@ -49,29 +49,32 @@ const Transactions = () => {
       endDate = today;
   }
   
-  // Prepare query parameters
-  const queryParams: any = {
-    page: currentPage,
-    limit: 10,
-    search: searchTerm,
-    startDate: startDate.toISOString(),
-    endDate: endDate.toISOString(),
-    sortDirection: sortOrder
-  };
+  // Build the query string
+  let queryString = `/api/transactions?page=${currentPage}&limit=10`;
+  
+  if (searchTerm) {
+    queryString += `&search=${encodeURIComponent(searchTerm)}`;
+  }
+  
+  queryString += `&startDate=${encodeURIComponent(startDate.toISOString())}`;
+  queryString += `&endDate=${encodeURIComponent(endDate.toISOString())}`;
+  queryString += `&sortDirection=${sortOrder}`;
   
   if (activeTab !== "all") {
-    queryParams.type = activeTab;
+    queryString += `&type=${activeTab}`;
   }
   
   if (categoryFilter && categoryFilter !== 'all') {
-    queryParams.categoryId = categoryFilter;
+    queryString += `&categoryId=${categoryFilter}`;
   }
-  
+
+  // Using query string instead of query params object
   const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
-    queryKey: ['/api/transactions', queryParams]
+    queryKey: [queryString]
   });
   
   // Add debug logging
+  console.log('Query string:', queryString);
   console.log('Transaction data from API:', transactionsData);
   
   const { data: categories, isLoading: categoriesLoading } = useQuery({
