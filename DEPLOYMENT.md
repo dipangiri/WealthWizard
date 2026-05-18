@@ -1,6 +1,6 @@
 # WealthWizard Deployment
 
-Recommended host: Render Web Service.
+Recommended host: Render Web Service with Docker.
 
 ## Before Deploying
 
@@ -25,13 +25,12 @@ Use that URL in your job applications.
 
 If you choose **New** > **Web Service** instead of Blueprint, use:
 
-- Runtime: Node
-- Build Command: `npm install && npm run build`
-- Start Command: `npm start`
+- Runtime: Docker
+- Dockerfile Path: `./Dockerfile`
 - Health Check Path: `/health`
 
 Render supplies the `PORT` environment variable automatically.
 
 ## Demo Data Note
 
-This version uses in-memory sample data. It is good for a portfolio demo, but transactions reset when the server restarts. For a production-style portfolio upgrade, connect the existing schema to a hosted Postgres database.
+This version uses a Java backend with an H2 SQL database stored under `data/`. It is good for a portfolio demo. On free ephemeral hosting, records can reset after redeploys or instance rebuilds. For a production-style portfolio upgrade, connect the Java backend to a managed Postgres database.

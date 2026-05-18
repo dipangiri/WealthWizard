@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Header from "@/components/layout/Header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,26 +8,68 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { formatCurrency, formatDate } from "@/lib/utils/formatters";
 import { downloadTransactionsCSV } from "@/lib/utils/csv";
-import type { Category, PaginatedTransactions } from "@/lib/api-types";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { ApiTransaction, Category, PaginatedTransactions } from "@/lib/api-types";
 
 const Transactions = () => {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState("all");
   const [dateRange, setDateRange] = useState("this-month");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("desc");
+  const [editingTransaction, setEditingTransaction] = useState<ApiTransaction | null>(null);
   
-  // Simple direct API call
   const { data: transactionsData, isLoading: transactionsLoading } = useQuery<PaginatedTransactions>({
-    queryKey: ['/api/transactions'],
+    queryKey: ['/api/transactions', {
+      page: currentPage,
+      limit: 10,
+      search: searchTerm,
+      type: activeTab === "all" ? undefined : activeTab,
+      categoryId: categoryFilter === "all" ? undefined : categoryFilter,
+      sortField: "date",
+      sortDirection: sortOrder,
+      ...dateRangeParams(dateRange),
+    }],
   });
   
   // Categories
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ['/api/categories']
+  });
+
+  const updateTransaction = useMutation({
+    mutationFn: async (transaction: ApiTransaction) => {
+      const res = await apiRequest('PUT', `/api/transactions/${transaction.id}`, transaction);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/summary'] });
+      setEditingTransaction(null);
+      toast({ title: "Transaction Updated", description: "Your transaction was saved." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update transaction.", variant: "destructive" });
+    },
+  });
+
+  const deleteTransaction = useMutation({
+    mutationFn: async (id: number) => apiRequest('DELETE', `/api/transactions/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/summary'] });
+      toast({ title: "Transaction Deleted", description: "The transaction was removed." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete transaction.", variant: "destructive" });
+    },
   });
   
   // Handlers
@@ -197,10 +239,21 @@ const Transactions = () => {
                           </TableCell>
                           <TableCell>
                             <div className="flex space-x-2">
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => setEditingTransaction(transaction)}
+                              >
                                 <i className="fas fa-pencil-alt text-gray-500"></i>
                               </Button>
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => deleteTransaction.mutate(transaction.id)}
+                                disabled={deleteTransaction.isPending}
+                              >
                                 <i className="fas fa-trash-alt text-gray-500"></i>
                               </Button>
                             </div>
@@ -274,8 +327,135 @@ const Transactions = () => {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={!!editingTransaction} onOpenChange={(open) => !open && setEditingTransaction(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Transaction</DialogTitle>
+            <DialogDescription>Update the saved transaction details.</DialogDescription>
+          </DialogHeader>
+
+          {editingTransaction && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-type" className="text-right">Type</Label>
+                <Select
+                  value={editingTransaction.type}
+                  onValueChange={(value) => setEditingTransaction({ ...editingTransaction, type: value })}
+                >
+                  <SelectTrigger id="edit-type" className="col-span-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="income">Income</SelectItem>
+                    <SelectItem value="expense">Expense</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-amount" className="text-right">Amount</Label>
+                <Input
+                  id="edit-amount"
+                  type="number"
+                  step="0.01"
+                  className="col-span-3"
+                  value={editingTransaction.amount}
+                  onChange={(e) => setEditingTransaction({ ...editingTransaction, amount: Number(e.target.value) })}
+                />
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-date" className="text-right">Date</Label>
+                <Input
+                  id="edit-date"
+                  type="date"
+                  className="col-span-3"
+                  value={String(editingTransaction.date).slice(0, 10)}
+                  onChange={(e) => setEditingTransaction({ ...editingTransaction, date: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-category" className="text-right">Category</Label>
+                <Select
+                  value={editingTransaction.categoryId.toString()}
+                  onValueChange={(value) => setEditingTransaction({ ...editingTransaction, categoryId: Number(value) })}
+                >
+                  <SelectTrigger id="edit-category" className="col-span-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories
+                      ?.filter((category) => category.type === editingTransaction.type)
+                      .map((category) => (
+                        <SelectItem key={category.id} value={category.id.toString()}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-description" className="text-right">Description</Label>
+                <Input
+                  id="edit-description"
+                  className="col-span-3"
+                  value={editingTransaction.description}
+                  onChange={(e) => setEditingTransaction({ ...editingTransaction, description: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-payee" className="text-right">Payee</Label>
+                <Input
+                  id="edit-payee"
+                  className="col-span-3"
+                  value={editingTransaction.payee || ""}
+                  onChange={(e) => setEditingTransaction({ ...editingTransaction, payee: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingTransaction(null)}>Cancel</Button>
+            <Button
+              onClick={() => editingTransaction && updateTransaction.mutate(editingTransaction)}
+              disabled={updateTransaction.isPending}
+            >
+              {updateTransaction.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
+
+function dateRangeParams(dateRange: string) {
+  const now = new Date();
+  const start = new Date(now);
+  const end = new Date(now);
+
+  if (dateRange === "this-month") {
+    start.setDate(1);
+  } else if (dateRange === "last-month") {
+    start.setMonth(now.getMonth() - 1, 1);
+    end.setMonth(now.getMonth(), 0);
+  } else if (dateRange === "last-3-months") {
+    start.setMonth(now.getMonth() - 2, 1);
+  } else if (dateRange === "this-year") {
+    start.setMonth(0, 1);
+  } else {
+    return {};
+  }
+
+  return {
+    startDate: start.toISOString().slice(0, 10),
+    endDate: end.toISOString().slice(0, 10),
+  };
+}
 
 export default Transactions;

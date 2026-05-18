@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Header from "@/components/layout/Header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Budget, Category, PaginatedTransactions } from "@/lib/api-types";
+import type { ApiTransaction, Budget, Category, PaginatedTransactions } from "@/lib/api-types";
 
 const Budgets = () => {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
+  const [editingBudgetId, setEditingBudgetId] = useState<number | null>(null);
   
   const [newBudget, setNewBudget] = useState({
     categoryId: "",
@@ -40,49 +41,103 @@ const Budgets = () => {
     queryKey: ['/api/transactions', { limit: 100 }],
   });
 
-  const handleCreateBudget = async () => {
-    try {
-      await apiRequest('POST', '/api/budgets', {
+  const saveBudget = useMutation({
+    mutationFn: async () => {
+      const payload = {
         ...newBudget,
         categoryId: parseInt(newBudget.categoryId),
         amount: parseFloat(newBudget.amount),
-        startDate: new Date(newBudget.startDate),
-        endDate: new Date(newBudget.endDate)
-      });
-      
+        startDate: newBudget.startDate,
+        endDate: newBudget.endDate,
+      };
+      const url = editingBudgetId ? `/api/budgets/${editingBudgetId}` : '/api/budgets';
+      const method = editingBudgetId ? 'PUT' : 'POST';
+      const res = await apiRequest(method, url, payload);
+      return res.json();
+    },
+    onSuccess: () => {
       setIsDialogOpen(false);
+      setEditingBudgetId(null);
       queryClient.invalidateQueries({ queryKey: ['/api/budgets'] });
       toast({
-        title: "Budget Created",
-        description: "Your budget has been created successfully.",
+        title: editingBudgetId ? "Budget Updated" : "Budget Created",
+        description: editingBudgetId ? "Your budget has been updated." : "Your budget has been created successfully.",
       });
-      
-      // Reset form
-      setNewBudget({
-        categoryId: "",
-        amount: "",
-        period: "monthly",
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0]
-      });
-    } catch (error) {
+      resetBudgetForm();
+    },
+    onError: () => {
       toast({
         title: "Error",
-        description: "Failed to create budget. Please try again.",
+        description: "Failed to save budget. Please try again.",
         variant: "destructive",
       });
-    }
+    },
+  });
+
+  const deleteBudget = useMutation({
+    mutationFn: async (id: number) => apiRequest('DELETE', `/api/budgets/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/budgets'] });
+      toast({ title: "Budget Deleted", description: "The budget was removed." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete budget.", variant: "destructive" });
+    },
+  });
+
+  const resetBudgetForm = () => {
+    setNewBudget({
+      categoryId: "",
+      amount: "",
+      period: "monthly",
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0]
+    });
   };
 
-  // Mock budget data with progress calculations
-  const mockBudgetData = [
-    { id: 1, categoryId: 1, name: "Housing", icon: "home", spent: 850, limit: 1200, percentage: 70, color: "bg-primary" },
-    { id: 2, categoryId: 2, name: "Food", icon: "utensils", spent: 420, limit: 500, percentage: 84, color: "bg-yellow-500" },
-    { id: 3, categoryId: 3, name: "Transportation", icon: "car", spent: 320, limit: 300, percentage: 105, color: "bg-red-500" },
-    { id: 4, categoryId: 4, name: "Entertainment", icon: "film", spent: 85, limit: 200, percentage: 42, color: "bg-secondary" },
-    { id: 5, categoryId: 7, name: "Healthcare", icon: "hospital", spent: 150, limit: 300, percentage: 50, color: "bg-cyan-500" },
-    { id: 6, categoryId: 5, name: "Shopping", icon: "shopping-bag", spent: 300, limit: 400, percentage: 75, color: "bg-purple-500" },
-  ];
+  const openCreateDialog = () => {
+    setEditingBudgetId(null);
+    resetBudgetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (budget: Budget) => {
+    setEditingBudgetId(budget.id);
+    setNewBudget({
+      categoryId: budget.categoryId.toString(),
+      amount: budget.amount.toString(),
+      period: budget.period,
+      startDate: String(budget.startDate).slice(0, 10),
+      endDate: String(budget.endDate).slice(0, 10),
+    });
+    setIsDialogOpen(true);
+  };
+
+  const budgetCards = (budgets || [])
+    .filter((budget) => budget.period === selectedPeriod)
+    .map((budget) => {
+      const category = categories?.find((item) => item.id === budget.categoryId);
+      const spent = (transactions?.data || [])
+        .filter((transaction: ApiTransaction) => {
+          const date = new Date(transaction.date);
+          return (
+            transaction.type === "expense" &&
+            transaction.categoryId === budget.categoryId &&
+            date >= new Date(budget.startDate) &&
+            date <= new Date(budget.endDate)
+          );
+        })
+        .reduce((sum, transaction) => sum + transaction.amount, 0);
+      const percentage = budget.amount > 0 ? Math.round((spent / budget.amount) * 100) : 0;
+      return {
+        ...budget,
+        name: category?.name || "Unknown",
+        icon: category?.icon || "question",
+        spent,
+        limit: budget.amount,
+        percentage,
+      };
+    });
 
   const isLoading = budgetsLoading || categoriesLoading || transactionsLoading;
 
@@ -96,7 +151,7 @@ const Budgets = () => {
             <h2 className="text-2xl font-bold">Budget Management</h2>
             <p className="text-sm text-gray-500">Keep track of your spending limits by category</p>
           </div>
-          <Button onClick={() => setIsDialogOpen(true)}>
+          <Button onClick={openCreateDialog}>
             <i className="fas fa-plus mr-2"></i> Create Budget
           </Button>
         </div>
@@ -131,19 +186,31 @@ const Budgets = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockBudgetData.map((budget) => (
+            {budgetCards.length === 0 ? (
+              <Card className="md:col-span-2 lg:col-span-3">
+                <CardContent className="p-8 text-center text-gray-500">
+                  No {selectedPeriod} budgets yet
+                </CardContent>
+              </Card>
+            ) : budgetCards.map((budget) => (
               <Card key={budget.id}>
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg flex items-center">
-                      <i className={`fas fa-${budget.icon} mr-2 text-${budget.color.replace('bg-', '')}`}></i>
+                      <i className={`fas fa-${budget.icon} mr-2 text-gray-500`}></i>
                       {budget.name}
                     </CardTitle>
                     <div className="flex space-x-1">
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => openEditDialog(budget)}>
                         <i className="fas fa-pencil-alt text-gray-500"></i>
                       </Button>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => deleteBudget.mutate(budget.id)}
+                        disabled={deleteBudget.isPending}
+                      >
                         <i className="fas fa-trash-alt text-gray-500"></i>
                       </Button>
                     </div>
@@ -165,7 +232,7 @@ const Budgets = () => {
                   <Progress 
                     value={budget.percentage} 
                     className="h-2.5 bg-gray-200" 
-                    indicatorclassname={budget.color} 
+                    indicatorclassname={budget.percentage > 100 ? "bg-red-500" : budget.percentage > 80 ? "bg-yellow-500" : "bg-primary"} 
                   />
                 </CardContent>
                 <CardFooter>
@@ -198,7 +265,7 @@ const Budgets = () => {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Budget</DialogTitle>
+            <DialogTitle>{editingBudgetId ? "Edit Budget" : "Create Budget"}</DialogTitle>
             <DialogDescription>
               Set a budget limit for a specific category to help manage your spending.
             </DialogDescription>
@@ -218,7 +285,7 @@ const Budgets = () => {
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories?.filter((cat: any) => cat.type === 'expense').map((category: any) => (
+                    {categories?.filter((cat) => cat.type === 'expense').map((category) => (
                       <SelectItem key={category.id} value={category.id.toString()}>
                         {category.name}
                       </SelectItem>
@@ -295,8 +362,8 @@ const Budgets = () => {
             <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" onClick={handleCreateBudget}>
-              Create Budget
+            <Button type="button" onClick={() => saveBudget.mutate()} disabled={saveBudget.isPending}>
+              {saveBudget.isPending ? "Saving..." : editingBudgetId ? "Save Budget" : "Create Budget"}
             </Button>
           </DialogFooter>
         </DialogContent>
