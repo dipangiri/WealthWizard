@@ -14,11 +14,11 @@ export function formatCurrency(amount: number): string {
 
 /**
  * Format a date for display
- * @param dateString The date string to format
+ * @param dateValue The date value to format
  * @returns Formatted date string
  */
-export function formatDate(dateString: string): string {
-  const date = new Date(dateString);
+export function formatDate(dateValue: string | Date): string {
+  const date = new Date(dateValue);
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',

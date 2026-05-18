@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils/formatters";
 import { downloadTransactionsCSV } from "@/lib/utils/csv";
+import type { Category, PaginatedTransactions } from "@/lib/api-types";
 
 const Transactions = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -20,12 +21,12 @@ const Transactions = () => {
   const [sortOrder, setSortOrder] = useState("desc");
   
   // Simple direct API call
-  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
+  const { data: transactionsData, isLoading: transactionsLoading } = useQuery<PaginatedTransactions>({
     queryKey: ['/api/transactions'],
   });
   
   // Categories
-  const { data: categories, isLoading: categoriesLoading } = useQuery({
+  const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ['/api/categories']
   });
   
@@ -43,7 +44,7 @@ const Transactions = () => {
   
   const getCategoryInfo = (categoryId: number) => {
     if (!categories) return null;
-    return categories.find((cat: any) => cat.id === categoryId) || null;
+    return categories.find((cat) => cat.id === categoryId) || null;
   };
   
   const isLoading = transactionsLoading || categoriesLoading;
@@ -99,7 +100,7 @@ const Transactions = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Categories</SelectItem>
-                    {categories && categories.map((category: any) => (
+                    {categories && categories.map((category) => (
                       <SelectItem key={category.id} value={category.id.toString()}>
                         {category.name}
                       </SelectItem>
@@ -162,7 +163,7 @@ const Transactions = () => {
                       </TableCell>
                     </TableRow>
                   ) : transactionsData && transactionsData.data && (
-                    transactionsData.data.map((transaction: any) => {
+                    transactionsData.data.map((transaction) => {
                       const category = getCategoryInfo(transaction.categoryId);
                       
                       return (

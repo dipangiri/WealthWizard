@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
+import type { Category } from "@/lib/api-types";
 
 const Settings = () => {
   const { toast } = useToast();
@@ -19,7 +20,7 @@ const Settings = () => {
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [dataExportFormat, setDataExportFormat] = useState("csv");
 
-  const { data: categories } = useQuery({
+  const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
 
@@ -180,7 +181,7 @@ const Settings = () => {
                 </div>
                 
                 <div className="border rounded-md divide-y">
-                  {categories?.map((category: any) => (
+                  {categories?.map((category) => (
                     <div key={category.id} className="flex items-center justify-between p-4">
                       <div className="flex items-center">
                         <span 

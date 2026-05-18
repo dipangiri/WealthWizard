@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { FinancialSummary as FinancialSummaryData } from "@/lib/api-types";
 
 const FinancialSummary = () => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<FinancialSummaryData>({
     queryKey: ['/api/summary'],
   });
 

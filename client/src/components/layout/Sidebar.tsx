@@ -18,7 +18,7 @@ const Sidebar = ({ currentPath }: SidebarProps) => {
     <aside className="bg-white shadow-md lg:w-64 w-full lg:fixed lg:h-screen overflow-y-auto z-10">
       <div className="p-5 border-b">
         <h1 className="text-2xl font-bold text-primary flex items-center">
-          <i className="fas fa-wallet mr-2"></i> FinTrack
+          <i className="fas fa-wallet mr-2"></i> WealthWizard
         </h1>
       </div>
       <nav className="py-5">

@@ -314,7 +314,12 @@ export class MemStorage implements IStorage {
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
     const id = this.transactionId++;
-    const transaction: Transaction = { ...insertTransaction, id };
+    const transaction: Transaction = {
+      ...insertTransaction,
+      id,
+      payee: insertTransaction.payee ?? null,
+      status: insertTransaction.status ?? "completed",
+    };
     this.transactions.set(id, transaction);
     return transaction;
   }
@@ -323,7 +328,15 @@ export class MemStorage implements IStorage {
     const existingTransaction = this.transactions.get(id);
     if (!existingTransaction) return undefined;
     
-    const updatedTransaction = { ...existingTransaction, ...transactionUpdate };
+    const updatedTransaction: Transaction = {
+      ...existingTransaction,
+      ...transactionUpdate,
+      payee:
+        transactionUpdate.payee === undefined
+          ? existingTransaction.payee
+          : transactionUpdate.payee ?? null,
+      status: transactionUpdate.status ?? existingTransaction.status,
+    };
     this.transactions.set(id, updatedTransaction);
     return updatedTransaction;
   }

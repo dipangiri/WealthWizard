@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie, Sector } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils/formatters";
+import type { Category, PaginatedTransactions } from "@/lib/api-types";
 
 const timePeriods = [
   { value: "30days", label: "Last 30 days" },
@@ -17,11 +18,11 @@ const SpendingCharts = () => {
   const [incomeExpensePeriod, setIncomeExpensePeriod] = useState("30days");
   const [categoryPeriod, setCategoryPeriod] = useState("month");
 
-  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
+  const { data: transactionsData, isLoading: transactionsLoading } = useQuery<PaginatedTransactions>({
     queryKey: ['/api/transactions', { limit: 100 }],
   });
 
-  const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
+  const { data: categoriesData, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
 

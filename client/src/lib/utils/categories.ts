@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Category } from "@/lib/api-types";
 
 export interface CategoryIcon {
   name: string;
@@ -53,12 +54,12 @@ export const categoryColors: CategoryColor[] = [
 
 // Hook to get category by ID
 export const useCategoryById = (categoryId: number) => {
-  const { data: categories } = useQuery({
+  const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
 
   if (!categories) return null;
-  return categories.find((category: any) => category.id === categoryId) || null;
+  return categories.find((category) => category.id === categoryId) || null;
 };
 
 // Get appropriate icon for a category type

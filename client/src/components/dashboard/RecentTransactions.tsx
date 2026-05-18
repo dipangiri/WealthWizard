@@ -7,32 +7,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils/formatters";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadTransactionsCSV } from "@/lib/utils/csv";
-
-type Transaction = {
-  id: number;
-  amount: number;
-  description: string;
-  date: string;
-  type: string;
-  categoryId: number;
-  payee?: string;
-  status: string;
-  category?: {
-    name: string;
-    color: string;
-    icon: string;
-  };
-};
+import type { Category, PaginatedTransactions } from "@/lib/api-types";
 
 const RecentTransactions = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   
-  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
+  const { data: transactionsData, isLoading: transactionsLoading } = useQuery<PaginatedTransactions>({
     queryKey: ['/api/transactions', { page: currentPage, limit: 5, search: searchTerm }],
   });
   
-  const { data: categories, isLoading: categoriesLoading } = useQuery({
+  const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
   
@@ -46,7 +31,7 @@ const RecentTransactions = () => {
   };
   
   const getCategoryInfo = (categoryId: number) => {
-    const category = categories?.find((cat: any) => cat.id === categoryId);
+    const category = categories?.find((cat) => cat.id === categoryId);
     return category || null;
   };
   
@@ -118,7 +103,7 @@ const RecentTransactions = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                transactionsData?.data?.map((transaction: any) => {
+                transactionsData?.data?.map((transaction) => {
                   const category = getCategoryInfo(transaction.categoryId);
                   
                   return (
